@@ -12,7 +12,7 @@ function DictionaryPlugin() {
             { key: 'pt-m1', name: 'PT-M1 (Manifold 1)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
             { key: 'pt-m2', name: 'PT-M2 (Manifold 2)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
             { key: 'pt-c', name: 'PT-C (Combustion)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
-            { key: 'pt-n2', name: 'PT-N2 (Ethanol Up)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
+            { key: 'pt-n2', name: 'PT-N2 (Nitrogen Filling)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
             { key: 'pt-ed', name: 'PT-ED (Ethanol Down)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
             { key: 'pt-lu', name: 'PT-LU (LOx Up)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
             { key: 'pt-ld', name: 'PT-LD (LOx Down)', type: 'rocket.pressure', unit: 'bar', range: [0, 200] },
