@@ -36,7 +36,7 @@ sensor_id_map_t sensor_id_map[] = {
     {0x412, 0.0, "TC-6"},
     {0x41A, 0.0, "TC-7"},
     {0x422, 0.0, "TC-8"},
-    {0x509, 0.0, "RTD-VENT"}, // RTDs: Index 10 - 12
+    {0x509, 0.0, "RTD-VENT"}, // RTDs: Index 10 - 14
     {0x511, 0.0, "RTD-MIDDLE"},
     {0x519, 0.0, "RTD-TOP"},
     {0x521, 0.0, "RTD-BOTTOM"},
@@ -58,7 +58,7 @@ sensor_id_map_t sensor_id_map[] = {
     {0x712, 0.0, "R-LVBV"},
     {0x70b, 0.0, "F-LVBV"},
     {0x702, 0.0, "R-EVBV"},
-    {0x20a, 0.0, "LC-T"}, // Load Cells: Index 26 - 28
+    {0x20a, 0.0, "LC-T"}, // Load Cells: Index 32 - 34
     {0x209, 0.0, "LC-L"},
     {0x210, 0.0, "LC-E"},
     {0x001, 0.0, "PYRO"},  
