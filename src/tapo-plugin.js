@@ -15,8 +15,10 @@ function TapoCameraPlugin() {
                 return domainObject.type === 'tapo.hexacamera';
             },
             view: function (domainObject) {
+		let rootEl;   // [12] κρατάμε το container για το destroy
                 return {
                     show: function (container) {
+			rootEl = container;  // [12]
                         const grid = document.createElement('div');
                         grid.style.display = 'grid';
                         grid.style.gridTemplateColumns = '1fr 1fr 1fr';
@@ -57,8 +59,8 @@ function TapoCameraPlugin() {
 
                         container.appendChild(grid);
                     },
-                    destroy: function (container) {
-                        container.innerHTML = '';
+                    destroy: function () {
+                        if (rootEl) rootEl.innerHTML = '';   // [12]
                     }
                 };
             }

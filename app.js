@@ -49,6 +49,8 @@ openmct.install(CustomGridPlotPlugin());
 openmct.install(SetResetPlugin());
 openmct.install(RateOfChangePlugin());
 openmct.install(TapoCameraPlugin());
+openmct.install(BoardHealthPlugin());
+openmct.install(LithiumBatteryPlugin());
 
 // ==========================================
 // DASHBOARDS

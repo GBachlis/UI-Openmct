@@ -36,7 +36,12 @@ static int update_sensor_offsets(const char *data, size_t length) {
     // expected format: "ID#SET or ID#RESET"
     uint16_t id = 0;
     char command[16] = {0};
-    if (sscanf(msg, "%"SCNd16"#%15s", &id, command) == 2) {
+    if (sscanf(msg, "%"SCNu16"#%15s", &id, command) == 2) {
+        if (id >= 0x7FF) {
+            printf("Rejected command with invalid sensor ID %u\n", id);
+            free(msg);
+            return -1;
+        }
         if (strcmp(command, "SET") == 0) {
             float default_value = find_default_value_for_sensor(id);
             printf("Default value for sensor ID 0x%X is %f\n", id, default_value);
@@ -55,6 +60,8 @@ static int update_sensor_offsets(const char *data, size_t length) {
             printf("Sensor ID 0x%X offset reset to 0\n", id);
         }
     }
+    free(msg);
+    return 0;
 }
 
 /*-------------------- Frontend Client Handling --------------------*/
@@ -174,6 +181,20 @@ void broadcast_sensor_data(void)
         cJSON_AddNumberToObject(obj, "value", round(latest_sensor_state[i].value * 100.0) / 100.0);
         cJSON_AddNumberToObject(obj, "timestamp", latest_sensor_state[i].timestamp); /* ms */
         cJSON_AddNumberToObject(obj, "warning", latest_sensor_state[i].warning);
+	cJSON_AddNumberToObject(obj, "seq", latest_sensor_state[i].seq);
+        cJSON_AddNumberToObject(obj, "age_ms", (double)(now_ms - latest_sensor_state[i].rx_ms));
+
+        // Board health: split the reset word into flags + fault code with labels
+        int id = sensor_id_map[i].id;
+        if (id >= 0x308 && id <= 0x30A) {
+            uint16_t word = (uint16_t)latest_sensor_state[i].value;
+            char flags[160];
+            reset_flags_label(word & 0xFF, flags, sizeof(flags));
+            cJSON_AddNumberToObject(obj, "reset_flags", word & 0xFF);
+            cJSON_AddNumberToObject(obj, "fault_code", word >> 8);
+            cJSON_AddStringToObject(obj, "reset_label", flags);
+            cJSON_AddStringToObject(obj, "fault_label", fault_label(word >> 8));
+        }
         cJSON_AddItemToArray(json_arr, obj);
     }
 
@@ -182,11 +203,12 @@ void broadcast_sensor_data(void)
     if (!json_str)
         return;
 
-    /* wrap in a WebSocket text frame */
-    uint8_t ws_buf[BUFFER_SIZE];
-    size_t ws_len = sizeof(ws_buf);
+    /* wrap in a WebSocket text frame (buffer sized to the JSON, it no longer fits in BUFFER_SIZE) */
+    uint8_t *ws_buf = malloc(strlen(json_str) + 16);
+    if (!ws_buf) { free(json_str); return; }
+    size_t ws_len = 0;
     ws_create_text_frame(json_str, ws_buf, &ws_len);
-    free(json_str);
+    free(json_str);;
 
     /* send to every connected, hand-shaken frontend client */
     for (int i = 0; i < MAX_CLIENTS; ++i)
@@ -198,6 +220,8 @@ void broadcast_sensor_data(void)
                 perror("send() broadcast_sensor_data");
         }
     }
+    free(ws_buf);
+
 }
 
 /*-------------------- Frontend Client Read Handling --------------------*/

@@ -20,6 +20,13 @@ function CustomGridPlotPlugin() {
             },
             view: function (domainObject) {
                 let unsubscribe;
+                let unit = '';
+                let warning = 0;
+                function warnColor() {
+                    if (warning === 2) return '#ff3333';
+                    if (warning === 1) return '#ffaa00';
+                    return '#00e5ff';
+                }
                 let dataHistory = [];
                 const MAX_POINTS = 60; // Πλήθος σημείων
                 const MS_PER_POINT = 1000; // Ρυθμός ανανέωσης
@@ -140,7 +147,7 @@ function CustomGridPlotPlugin() {
                             ctx.clip(); 
 
                             ctx.beginPath();
-                            ctx.strokeStyle = '#00e5ff'; 
+                            ctx.strokeStyle = warnColor(); 
                             ctx.lineWidth = 3;
                             ctx.lineJoin = 'round';
 
@@ -158,11 +165,11 @@ function CustomGridPlotPlugin() {
                             ctx.restore();
                             
                             const currentVal = dataHistory[dataHistory.length - 1];
-                            ctx.fillStyle = '#00e5ff';
+                            ctx.fillStyle = warnColor();
                             ctx.font = 'bold 16px "Lucida Console", Monaco, monospace';
-                            ctx.textAlign = 'right';
+                            ctx.textAlign = 'left';
                             ctx.textBaseline = 'top';
-                            ctx.fillText(currentVal.toFixed(1) + ' bar', width - padRight, 2); 
+                            ctx.fillText(currentVal.toFixed(1) + ' ' + unit, padLeft, 2); 
                         }
 
                         function setupTelemetry(telemetryObject) {
@@ -172,10 +179,18 @@ function CustomGridPlotPlugin() {
                             const meta = openmct.telemetry.getMetadata(telemetryObject);
                             const vMeta = meta ? meta.valuesForHints(['range'])[0] : null;
                             const valueKey = vMeta ? vMeta.key : 'value'; 
+                            unit = (vMeta && vMeta.unit) || '';
                             
+                            openmct.telemetry.request(telemetryObject).then(past => {
+                                const oldValues = past.map(d => d[valueKey]);
+                                dataHistory = oldValues.concat(dataHistory).slice(-MAX_POINTS);
+                                drawPlot();
+                            });
+
                             unsubscribe = openmct.telemetry.subscribe(telemetryObject, (datum) => {
                                 if (datum && datum[valueKey] !== undefined) {
                                     dataHistory.push(datum[valueKey]);
+                                    warning = datum.warning || 0;
                                     if (dataHistory.length > MAX_POINTS) {
                                         dataHistory.shift(); 
                                     }

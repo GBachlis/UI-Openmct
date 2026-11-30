@@ -62,7 +62,29 @@ sensor_id_map_t sensor_id_map[] = {
     {0x209, 0.0, "LC-L"},
     {0x210, 0.0, "LC-E"},
     {0x001, 0.0, "PYRO"},  
-    {0x002, 0.0, "OXYGEN"}  
+    {0x002, 0.0, "OXYGEN"},
+   
+     // Board health, new firmware only: Index 37 - 45 (raw values)
+    {0x300, 0.0, "RED-UPTIME"},   // uint16 seconds since boot, saturates at 65535
+    {0x301, 0.0, "GREEN-UPTIME"},
+    {0x302, 0.0, "BLUE-UPTIME"},
+    {0x308, 0.0, "RED-RESET"},    // low byte = reset flags, high byte = previous fault code
+    {0x309, 0.0, "GREEN-RESET"},
+    {0x30A, 0.0, "BLUE-RESET"},
+    {0x360, 0.0, "RED-BOOT"},     // uint16 boot count
+    {0x361, 0.0, "GREEN-BOOT"},
+    {0x362, 0.0, "BLUE-BOOT"},
+
+    // Lithium batteries: Index 46 - 54 (converted to V / A)
+    {0x3C0, 0.0, "LI1-VPACK"},    // uint16 mV -> V
+    {0x3C1, 0.0, "LI1-IBAT"},     // int16 mA -> A (positive = charging)
+    {0x3C2, 0.0, "LI1-VSYS"},     // uint16 mV -> V
+    {0x3C4, 0.0, "LI2-VPACK"},
+    {0x3C5, 0.0, "LI2-IBAT"},
+    {0x3C6, 0.0, "LI2-VSYS"},
+    {0x3C8, 0.0, "LI3-VPACK"},
+    {0x3C9, 0.0, "LI3-IBAT"},
+    {0x3CA, 0.0, "LI3-VSYS"}  
 };
 
 #define SENSOR_ID_MAP_SIZE_MACRO  (sizeof(sensor_id_map)/sizeof(sensor_id_map[0]))
@@ -91,6 +113,16 @@ int initialize_csv_logging(void)
 
 
 double apply_sensor_calculations(size_t index, uint16_t sensor_value) {
+    int id = sensor_id_map[index].id;
+
+    // Lithium battery current: signed int16 in mA -> A
+    if (id == 0x3C1 || id == 0x3C5 || id == 0x3C9)
+        return (int16_t)sensor_value / 1000.0;
+
+    // Lithium pack and SYS voltage: uint16 in mV -> V
+    if (id >= 0x3C0 && id <= 0x3CA)
+        return sensor_value / 1000.0;
+
     switch (index) {
         case 0: {
             cold_junction_1 = (((3.3*sensor_value)/65536)-0.5)/0.01; 
@@ -175,6 +207,103 @@ double apply_sensor_calculations(size_t index, uint16_t sensor_value) {
     } 
 }
 
+/*-------------------- Board health (new firmware) --------------------*/
+
+static const struct { uint8_t bit; const char *label; } RESET_FLAGS[] = {
+    {0x02, "Option-byte loader"},
+    {0x04, "Reset-pin flag"},
+    {0x08, "Brownout / power-on"},
+    {0x10, "Software reset"},
+    {0x20, "Independent watchdog"},
+    {0x40, "Window watchdog"},
+    {0x80, "Low-power reset"},
+};
+
+// Several flags can be set at the same time, so test each one separately.
+void reset_flags_label(uint8_t flags, char *out, size_t out_len) {
+    out[0] = '\0';
+    for (size_t k = 0; k < sizeof(RESET_FLAGS) / sizeof(RESET_FLAGS[0]); k++) {
+        if (flags & RESET_FLAGS[k].bit) {
+            if (out[0]) strncat(out, ", ", out_len - strlen(out) - 1);
+            strncat(out, RESET_FLAGS[k].label, out_len - strlen(out) - 1);
+        }
+    }
+    if (!out[0]) snprintf(out, out_len, "No flags");
+}
+
+const char *fault_label(uint8_t code) {
+    static const char *FAULTS[] = {
+        "No retained fault", "Error_Handler", "NMI", "HardFault", "MemManage", "BusFault",
+        "UsageFault", "Unexpected interrupt", "Watchdog startup", "CAN startup", "PWM startup"
+    };
+    if (code < sizeof(FAULTS) / sizeof(FAULTS[0])) return FAULTS[code];
+    return "Unknown fault code";
+}
+
+// Restart detection per board (0 = Red, 1 = Green, 2 = Blue)
+typedef struct {
+    int have_uptime, have_boot;   // first sample = baseline
+    double last_uptime, last_boot;
+    int pending;                  // restart detected, waiting for a fresh reset status
+    uint64_t detected_ms;
+} board_health_t;
+
+static board_health_t boards[3];
+static const char *BOARD_NAMES[3] = {"RED", "GREEN", "BLUE"};
+#define RESTART_SAME_EVENT_MS 3000   // uptime fall + boot count change within 3 s = one restart
+
+static void mark_restart(int b, uint64_t now_ms, const char *reason) {
+    if (boards[b].pending || now_ms - boards[b].detected_ms < RESTART_SAME_EVENT_MS)
+        return;   // already counted this restart
+    boards[b].pending = 1;
+    boards[b].detected_ms = now_ms;
+    printf("[%s board] restart detected (%s), waiting for reset status\n", BOARD_NAMES[b], reason);
+}
+
+static void log_restart(int b, uint16_t reset_word, uint64_t now_ms) {
+    char flags[160];
+    reset_flags_label(reset_word & 0xFF, flags, sizeof(flags));
+
+    time_t sec = now_ms / 1000;
+    char time_str[32];
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&sec));
+
+    printf("[%s board] RESTART at %s.%03d | reset 0x%04X | flags: %s | fault: %s | boot count %.0f\n",
+           BOARD_NAMES[b], time_str, (int)(now_ms % 1000), reset_word, flags,
+           fault_label(reset_word >> 8), boards[b].last_boot);
+
+    FILE *f = fopen("board_restarts.csv", "a");
+    if (!f) { perror("board_restarts.csv"); return; }
+    if (ftell(f) == 0)
+        fprintf(f, "receipt_time,board,reset_word,reset_flags,fault,boot_count,uptime_s\n");
+    fprintf(f, "%s.%03d,%s,0x%04X,\"%s\",%s,%.0f,%.0f\n",
+            time_str, (int)(now_ms % 1000), BOARD_NAMES[b], reset_word, flags,
+            fault_label(reset_word >> 8), boards[b].last_boot, boards[b].last_uptime);
+    fclose(f);
+}
+
+static void track_board_health(int id, double value, uint64_t now_ms) {
+    if (id >= 0x300 && id <= 0x302) {          // uptime
+        int b = id - 0x300;
+        if (boards[b].have_uptime && value < boards[b].last_uptime)
+            mark_restart(b, now_ms, "uptime fell");
+        boards[b].last_uptime = value;
+        boards[b].have_uptime = 1;
+    } else if (id >= 0x360 && id <= 0x362) {   // boot count
+        int b = id - 0x360;
+        if (boards[b].have_boot && value != boards[b].last_boot)
+            mark_restart(b, now_ms, "boot count changed");
+        boards[b].last_boot = value;
+        boards[b].have_boot = 1;
+    } else if (id >= 0x308 && id <= 0x30A) {   // reset status
+        int b = id - 0x308;
+        if (boards[b].pending) {               // log once, with the refreshed reset status
+            boards[b].pending = 0;
+            log_restart(b, (uint16_t)value, now_ms);
+        }
+    }
+}
+
 const char* get_sensor_name(int id) {
     for (size_t i = 0; i < SENSOR_ID_MAP_SIZE; i++) {
         if (sensor_id_map[i].id == id) return sensor_id_map[i].name;
@@ -209,6 +338,9 @@ void parse_id_value_data(const char *data) {
                     latest_sensor_state[i].value = processed_value;
                     latest_sensor_state[i].timestamp = timestamp_ns;
                     latest_sensor_state[i].valid = 1;
+		    latest_sensor_state[i].rx_ms = (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+                    latest_sensor_state[i].seq++;
+                    track_board_health(sensor_id_map[i].id, processed_value, latest_sensor_state[i].rx_ms);
                     strncpy(latest_sensor_state[i].name, sensor_id_map[i].name, sizeof(latest_sensor_state[i].name) - 1);
 
                     // warning logic
@@ -280,7 +412,7 @@ int connect_remote_ws(const char *ip, int port) {
 }
 
 
-int set_sensor_warning(size_t index, uint16_t sensor_value) {
+int set_sensor_warning(size_t index, double sensor_value) {
     switch (index) {
         case 0: 
         case 1:

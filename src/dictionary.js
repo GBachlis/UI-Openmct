@@ -5,6 +5,8 @@ function DictionaryPlugin() {
         openmct.types.addType('rocket.servo', { name: 'Servo Ball Valve', cssClass: 'icon-telemetry' });
         openmct.types.addType('rocket.weight', { name: 'Load Cell', cssClass: 'icon-telemetry' });
         openmct.types.addType('rocket.state', { name: 'System State', cssClass: 'icon-telemetry' });
+	openmct.types.addType('rocket.health', { name: 'Board Health Signal', cssClass: 'icon-telemetry' });
+        openmct.types.addType('rocket.battery', { name: 'Battery Signal', cssClass: 'icon-telemetry' });	
 
         openmct.objects.addRoot({ namespace: 'rocket', key: 'sensors-folder' });
 
@@ -35,8 +37,31 @@ function DictionaryPlugin() {
             { key: 'lc-l', name: 'LC-L (LOx Weight)', type: 'rocket.weight', unit: 'kg', range: [0, 50] },
             { key: 'lc-e', name: 'LC-E (Ethanol Weight)', type: 'rocket.weight', unit: 'kg', range: [0, 50] },
             { key: 'pyro', name: 'PYRO Igniter', type: 'rocket.state', unit: 'State', range: [0, 1] },
-            { key: 'oxygen', name: 'OXYGEN Level', type: 'rocket.pressure', unit: '%', range: [0, 100] }
+            { key: 'oxygen', name: 'OXYGEN Level', type: 'rocket.pressure', unit: '%', range: [0, 100] },
+	  
+	      // Board health (μόνο boards με το νέο firmware)
+            { key: 'red-uptime',   name: 'RED Uptime',         type: 'rocket.health', unit: 's', range: [0, 65535] },
+            { key: 'green-uptime', name: 'GREEN Uptime',       type: 'rocket.health', unit: 's', range: [0, 65535] },
+            { key: 'blue-uptime',  name: 'BLUE Uptime',        type: 'rocket.health', unit: 's', range: [0, 65535] },
+            { key: 'red-reset',    name: 'RED Reset Status',   type: 'rocket.health', unit: '',  range: [0, 65535] },
+            { key: 'green-reset',  name: 'GREEN Reset Status', type: 'rocket.health', unit: '',  range: [0, 65535] },
+            { key: 'blue-reset',   name: 'BLUE Reset Status',  type: 'rocket.health', unit: '',  range: [0, 65535] },
+            { key: 'red-boot',     name: 'RED Boot Count',     type: 'rocket.health', unit: '',  range: [0, 65535] },
+            { key: 'green-boot',   name: 'GREEN Boot Count',   type: 'rocket.health', unit: '',  range: [0, 65535] },
+            { key: 'blue-boot',    name: 'BLUE Boot Count',    type: 'rocket.health', unit: '',  range: [0, 65535] },
+
+            // Lithium μπαταρίες (το backend τα στέλνει ήδη σε V και A)
+            { key: 'li1-vpack', name: 'LI1 Pack Voltage',      type: 'rocket.battery', unit: 'V', range: [0, 65.535] },
+            { key: 'li1-ibat',  name: 'LI1 Battery Current',   type: 'rocket.battery', unit: 'A', range: [-32.768, 32.767] },
+            { key: 'li1-vsys',  name: 'LI1 SYS Voltage',       type: 'rocket.battery', unit: 'V', range: [0, 65.535] },
+            { key: 'li2-vpack', name: 'LI2 Pack Voltage',      type: 'rocket.battery', unit: 'V', range: [0, 65.535] },
+            { key: 'li2-ibat',  name: 'LI2 Battery Current',   type: 'rocket.battery', unit: 'A', range: [-32.768, 32.767] },
+            { key: 'li2-vsys',  name: 'LI2 SYS Voltage',       type: 'rocket.battery', unit: 'V', range: [0, 65.535] },
+            { key: 'li3-vpack', name: 'LI3 Pack Voltage',      type: 'rocket.battery', unit: 'V', range: [0, 65.535] },
+            { key: 'li3-ibat',  name: 'LI3 Battery Current',   type: 'rocket.battery', unit: 'A', range: [-32.768, 32.767] },
+            { key: 'li3-vsys',  name: 'LI3 SYS Voltage',       type: 'rocket.battery', unit: 'V', range: [0, 65.535] }
         ];
+
 
         openmct.objects.addProvider('rocket', {
             get: function (identifier) {

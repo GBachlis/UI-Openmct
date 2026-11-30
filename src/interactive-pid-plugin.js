@@ -62,10 +62,12 @@ function InteractivePIDPlugin() {
                 return domainObject.type === 'asteria.interactive.pid';
             },
             view: function (domainObject) {
-                let unsubscribes = []; 
+                let unsubscribes = [];
+		let rootEl;   // [12] κρατάμε το container για το destroy 
 
                 return {
                     show: function (container) {
+			rootEl = container;   // [12]
                         const wrapper = document.createElement('div');
                         wrapper.style.position = 'absolute';
                         wrapper.style.top = '0';
@@ -236,7 +238,7 @@ function InteractivePIDPlugin() {
                     },
                     destroy: function () {
                         unsubscribes.forEach(unsubscribe => unsubscribe());
-                        container.innerHTML = '';
+                        if (rootEl) rootEl.innerHTML = '';   // [12]
                     }
                 };
             }
