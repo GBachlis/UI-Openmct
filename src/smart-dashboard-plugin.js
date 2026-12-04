@@ -19,7 +19,8 @@ function SmartDashboardPlugin() {
             { name: 'LC-L (LOx Weight)', namespace: 'rocket', key: 'lc-l' },
             { name: 'LC-E (Ethanol Weight)', namespace: 'rocket', key: 'lc-e' }
        ];
-
+       // [13] Σε αυτούς τους αισθητήρες δείχνουμε και τον ρυθμό μεταβολής κάτω από το gauge
+       const RATE_SENSORS = ['pt-p', 'pt-ld', 'pt-ed', 'pt-n2'];
        openmct.types.addType('smart-dashboard', {
            name: 'Smart Dashboard',
            description: 'Dynamic telemetry dashboard',
@@ -145,8 +146,42 @@ function SmartDashboardPlugin() {
                                        widgetType = 'custom.horizontalbar'; 
                                        widgetViewKey = 'horizontal-bar-view';
                                        extraProps = { barMin: 0, barMax: 100 };
-                                   }
+                                   }         
+                                   // [13] Για τους RATE_SENSORS: πάνω το gauge, κάτω ο ρυθμός
+                                   let gaugeTarget = widgetContainer;
+                                   if (RATE_SENSORS.includes(sensor.key)) {
+                                       widgetContainer.style.display = 'flex';
+                                       widgetContainer.style.flexDirection = 'column';
 
+                                       gaugeTarget = document.createElement('div');
+                                       gaugeTarget.style.flex = '6';
+                                       gaugeTarget.style.position = 'relative';
+                                       gaugeTarget.style.minHeight = '0';
+
+                                       const rateBox = document.createElement('div');
+                                       rateBox.style.flex = '4';
+                                       rateBox.style.position = 'relative';
+                                       rateBox.style.minHeight = '0';
+                                       rateBox.style.borderTop = '1px solid #444';
+
+                                       widgetContainer.appendChild(gaugeTarget);
+                                       widgetContainer.appendChild(rateBox);
+
+                                       const mockRateObj = {
+                                           identifier: { namespace: 'mock', key: 'rate-' + sensor.key },
+                                           type: 'sensor-rate-widget',
+                                           name: sensor.name,
+                                           composition: [ obj.identifier ],
+                                           location: 'ROOT'
+                                       };
+                                       const rateProvider = openmct.objectViews.get(mockRateObj, [mockRateObj])
+                                           .find(v => v.key === 'sensor-rate-view');
+                                       if (rateProvider) {
+                                           const rateInstance = rateProvider.view(mockRateObj, [mockRateObj]);
+                                           rateInstance.show(rateBox);
+                                           activeViews.push(rateInstance);
+                                       }
+                                   }
                                    if (widgetType !== '') {
                                        const mockWidgetObj = {
                                            identifier: { namespace: 'mock', key: 'widget-' + sensor.key },
@@ -163,7 +198,7 @@ function SmartDashboardPlugin() {
                                        if (widgetProvider) {
                                            const widgetInstance = widgetProvider.view(mockWidgetObj, [mockWidgetObj]);
                                            if (widgetInstance && widgetInstance.show) {
-                                               widgetInstance.show(widgetContainer, false, { renderWhenVisible: true });
+                                               widgetInstance.show(gaugeTarget, false, { renderWhenVisible: true });
                                                activeViews.push(widgetInstance);
                                            }
                                        } else {

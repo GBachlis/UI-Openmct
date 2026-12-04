@@ -156,7 +156,7 @@ function LithiumBatteryPlugin() {
                             const key = `li${n}-${sig}`;
                             openmct.objects.get({ namespace: 'rocket', key }).then(obj => {
                                 // first the history (so the plot is not empty), then live data
-                                openmct.telemetry.request(obj).then(past => {
+                                openmct.telemetry.request(obj, { start: 0, end: Number.MAX_SAFE_INTEGER }).then(past => {
                                     past.forEach(d => add(key, d));
                                     unsubscribes.push(openmct.telemetry.subscribe(obj, d => add(key, d)));
                                 });

@@ -29,7 +29,7 @@ function DictionaryPlugin() {
             // Και τα 5 RTD ολογράφως για να διαβαστούν σίγουρα από το JSON
             { key: 'rtd-vent', name: 'RTD-VENT', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
             { key: 'rtd-middle', name: 'RTD-MIDDLE', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
-            { key: 'rtd-top', name: 'RTD-TOP', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
+            { key: 'rtd-top', name: 'RTD-LOX', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
             { key: 'rtd-bottom', name: 'RTD-BOTTOM', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
             { key: 'rtd-5', name: 'RTD-5', type: 'rocket.temp', unit: '°C', range: [-200, 200] },
 

@@ -80,7 +80,7 @@ function TelemetryPlugin(wsUrl) {
                         if (!history[sensorId]) history[sensorId] = [];
                         const h = history[sensorId];
                         h.push(datum);
-                        while (h.length && datum.utc - h[0].utc > HISTORY_MS) h.shift();
+                        while (h.length && datum.receivedAt - h[0].receivedAt > HISTORY_MS) h.shift();  //[14] browser-time
 
                         if (listeners[sensorId]) {
                             listeners[sensorId].forEach(cb => cb(datum));

@@ -181,7 +181,7 @@ function CustomGridPlotPlugin() {
                             const valueKey = vMeta ? vMeta.key : 'value'; 
                             unit = (vMeta && vMeta.unit) || '';
                             
-                            openmct.telemetry.request(telemetryObject).then(past => {
+                            openmct.telemetry.request(telemetryObject, { start: 0, end: Number.MAX_SAFE_INTEGER }).then(past => {
                                 const oldValues = past.map(d => d[valueKey]);
                                 dataHistory = oldValues.concat(dataHistory).slice(-MAX_POINTS);
                                 drawPlot();
