@@ -50,14 +50,14 @@ sensor_id_map_t sensor_id_map[] = {
     {0x111, 1.0, "PT-LD"}, // blue 2->GREEN 2 
     {0x112, 1.0, "PT-LU"},  // Green 3 -> BLUE 3 
     {0x000, 1.0, "PT-FS"},
-    {0x70c, 0.0, "F-LFBV"},
-    {0x709, 0.0, "R-LMBV"},
-    {0x711, 0.0, "R-PVBV"},
-    {0x701, 0.0, "R-PMBV"},
-    {0x70a, 0.0, "R-EMBV"},
-    {0x712, 0.0, "R-LVBV"},
-    {0x70b, 0.0, "F-LVBV"},
-    {0x702, 0.0, "R-EVBV"},
+    {0x70B, 0.0, "F-LFBV"}, // Fill main
+    {0x70A, 0.0, "R-LMBV"}, // LOX main
+    {0x701, 0.0, "R-PVBV"}, // Press vent
+    {0x712, 0.0, "R-PMBV"}, // Press main
+    {0x703, 0.0, "R-EMBV"}, // Fuel main
+    {0x709, 0.0, "R-LVBV"}, // LOX vent
+    {0x70C, 0.0, "F-LVBV"}, // Fill vent
+    {0x711, 0.0, "R-EVBV"}, // Fuel vent
     {0x20a, 0.0, "LC-T"}, // Load Cells: Index 32 - 34
     {0x209, 0.0, "LC-L"},
     {0x210, 0.0, "LC-E"},
