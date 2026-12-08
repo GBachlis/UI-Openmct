@@ -51,6 +51,8 @@ openmct.install(RateOfChangePlugin());
 openmct.install(TapoCameraPlugin());
 openmct.install(BoardHealthPlugin());
 openmct.install(LithiumBatteryPlugin());
+openmct.install(ProcessControlPlugin());
+openmct.install(TimePlotPlugin());
 
 // ==========================================
 // DASHBOARDS

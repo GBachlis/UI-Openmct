@@ -20,7 +20,7 @@ function SmartDashboardPlugin() {
             { name: 'LC-E (Ethanol Weight)', namespace: 'rocket', key: 'lc-e' }
        ];
        // [13] Σε αυτούς τους αισθητήρες δείχνουμε και τον ρυθμό μεταβολής κάτω από το gauge
-       const RATE_SENSORS = ['pt-p', 'pt-ld', 'pt-ed', 'pt-n2'];
+       const RATE_SENSORS = ['pt-p', 'pt-ld', 'pt-ed', 'pt-n2', 'pt-c'];
        openmct.types.addType('smart-dashboard', {
            name: 'Smart Dashboard',
            description: 'Dynamic telemetry dashboard',
